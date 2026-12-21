@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html {
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@keyframes gridDrift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 48px 48px;
+  }
+}
+
+.animated-subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(109, 84, 214, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(109, 84, 214, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: gridDrift 28s linear infinite;
+}
+
+.dark .animated-subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(184, 169, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(184, 169, 255, 0.055) 1px, transparent 1px);
+}
+
+@keyframes portraitBorderGlow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: rotate(0deg);
+  }
+  50% {
+    opacity: 0.85;
+    transform: rotate(180deg);
+  }
+}
+
+.portrait-glow-ring {
+  background: conic-gradient(
+    from 0deg,
+    rgba(184, 169, 255, 0.12),
+    rgba(184, 169, 255, 0.72),
+    rgba(109, 84, 214, 0.35),
+    rgba(184, 169, 255, 0.12)
+  );
+  animation: portraitBorderGlow 9s linear infinite;
+}
+
+@keyframes slowOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.portrait-orbit-halo {
+  animation: slowOrbitSpin 34s linear infinite;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.marquee-wrapper:hover .marquee-track {
+  animation-play-state: paused;
+}
+
