@@ -6,8 +6,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
   return {
-    // GitHub repository name: vaishnavi-portfolio
-    base: '/vaishnavi-portfolio/',
+    // Exact GitHub repository name: -vaishnavi-portfolio
+    base: '/-vaishnavi-portfolio/',
 
     plugins: [
       react(),
