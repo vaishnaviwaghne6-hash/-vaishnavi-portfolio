@@ -6,8 +6,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
   return {
-    // Exact GitHub repository name: -vaishnavi-portfolio
-    base: '/-vaishnavi-portfolio/',
+    // Vercel deployment ke liye root path
+    base: '/',
 
     plugins: [
       react(),
