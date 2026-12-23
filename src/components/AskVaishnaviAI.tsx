@@ -26,7 +26,84 @@ const SUGGESTED_QUESTIONS = [
   'What is she learning right now?',
 ];
 
-const LANGUAGES = ['Auto', 'English', 'Hindi', 'Marathi', 'Spanish', 'French', 'German'];
+const LANGUAGES = [
+  'Auto',
+  'English',
+  'Hindi',
+  'Marathi',
+  'Spanish',
+  'French',
+  'German',
+];
+
+const getPortfolioReply = (
+  question: string,
+  mode: 'chat' | 'match'
+) => {
+  const text = question.toLowerCase();
+
+  if (mode === 'match') {
+    return `This looks relevant to Vaishnavi's profile. Her strengths include React, TypeScript, JavaScript, Node.js, REST API integration, MySQL, MongoDB, responsive UI development, and healthcare-focused applications. She is a quick learner and can contribute well to frontend or full stack development work.`;
+  }
+
+  if (
+    text.includes('tech stack') ||
+    text.includes('skill') ||
+    text.includes('react')
+  ) {
+    return `Vaishnavi works with React.js, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, Bootstrap, Material UI, Redux Toolkit, React Native, Node.js, Express.js, REST APIs, MySQL, MongoDB, Git, GitHub, Postman, and Expo.`;
+  }
+
+  if (
+    text.includes('axiom') ||
+    text.includes('internship') ||
+    text.includes('experience')
+  ) {
+    return `Vaishnavi is working as a Full Stack Development Intern at AXIOM Techguru. She has worked on responsive React interfaces, healthcare dashboards, REST API testing and integration, MySQL and MongoDB, React Native exploration, AI-powered healthcare features, and technical demonstrations.`;
+  }
+
+  if (
+    text.includes('project') ||
+    text.includes('built') ||
+    text.includes('elitecare')
+  ) {
+    return `Vaishnavi's key projects include EliteCare AI, a healthcare platform with patient and doctor dashboards; ProctorGuard, a secure online examination platform; PulseCheck, a health tracking application; and a Society Management System. She has also built interactive React apps such as Archery Game, Tic-Tac-Toe, Traffic Signaling, Salary Calculator, and Lucky Wheel.`;
+  }
+
+  if (
+    text.includes('backend') ||
+    text.includes('api') ||
+    text.includes('database')
+  ) {
+    return `Yes. Vaishnavi has worked with Node.js, Express.js, REST APIs, JWT authentication, MySQL, MongoDB, Postman API testing, and frontend-backend integration.`;
+  }
+
+  if (
+    text.includes('learning') ||
+    text.includes('learn') ||
+    text.includes('future')
+  ) {
+    return `Currently, Vaishnavi is learning Angular, the MEAN stack, advanced AI integration, and improving her full stack development skills.`;
+  }
+
+  if (
+    text.includes('education') ||
+    text.includes('college') ||
+    text.includes('degree')
+  ) {
+    return `Vaishnavi is pursuing a Bachelor of Technology in Computer Science Engineering in Nagpur and is expected to graduate in 2027.`;
+  }
+
+  if (
+    text.includes('contact') ||
+    text.includes('email') ||
+    text.includes('linkedin')
+  ) {
+    return `You can connect with Vaishnavi through LinkedIn, GitHub, or the contact section of this portfolio. She is open to learning opportunities, internships, and frontend or full stack development work.`;
+  }
+
+  return `I can help you learn about Vaishnavi's technical skills, internship experience at AXIOM Techguru, projects, backend API work, education, and current learning journey.`;
+};
 
 interface SpeechRecognitionInstance {
   lang: string;
@@ -34,7 +111,9 @@ interface SpeechRecognitionInstance {
   maxAlternatives: number;
   start: () => void;
   stop: () => void;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult: ((event: {
+    results: ArrayLike<ArrayLike<{ transcript: string }>>;
+  }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
 }
@@ -47,6 +126,7 @@ export const AskVaishnaviAI: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -64,76 +144,42 @@ export const AskVaishnaviAI: React.FC = () => {
     }
   }, [messages, open, loading]);
 
-  const sendMessage = async (textToSend: string) => {
+  const sendMessage = (textToSend: string) => {
     const trimmed = textToSend.trim();
+
     if (!trimmed || loading) return;
 
     setVoiceError(null);
+
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
       text: trimmed,
     };
 
-    const historyPayload = messages
-      .filter((m) => m.id !== 'welcome' && !m.isError)
-      .slice(-8)
-      .map((m) => ({ role: m.role, text: m.text }));
-
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setLoading(true);
 
-    try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: trimmed,
-          language,
-          mode,
-          history: historyPayload,
-        }),
-      });
-      const data = (await res.json()) as { reply?: string; error?: string };
+    const reply = getPortfolioReply(trimmed, mode);
 
-      if (!res.ok || !data.reply) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `e-${Date.now()}`,
-            role: 'model',
-            text: data.error || 'Unable to generate a response right now.',
-            isError: true,
-          },
-        ]);
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `m-${Date.now()}`,
-            role: 'model',
-            text: data.reply!,
-          },
-        ]);
-      }
-    } catch {
+    window.setTimeout(() => {
       setMessages((prev) => [
         ...prev,
         {
-          id: `e-${Date.now()}`,
+          id: `m-${Date.now()}`,
           role: 'model',
-          text: 'Network error while reaching Ask My AI.',
-          isError: true,
+          text: reply,
         },
       ]);
-    } finally {
+
       setLoading(false);
-    }
+    }, 500);
   };
 
   const toggleVoiceInput = () => {
     setVoiceError(null);
+
     if (listening && recognitionRef.current) {
       recognitionRef.current.stop();
       setListening(false);
@@ -144,15 +190,20 @@ export const AskVaishnaviAI: React.FC = () => {
       SpeechRecognition?: new () => SpeechRecognitionInstance;
       webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
     };
-    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    const SpeechRec =
+      win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setVoiceError('Voice input is not supported in this browser.');
+      setVoiceError(
+        'Voice input is not supported in this browser.'
+      );
       return;
     }
 
     try {
       const rec = new SpeechRec();
+
       rec.lang =
         language === 'Hindi'
           ? 'hi-IN'
@@ -165,19 +216,26 @@ export const AskVaishnaviAI: React.FC = () => {
           : language === 'German'
           ? 'de-DE'
           : 'en-IN';
+
       rec.interimResults = false;
       rec.maxAlternatives = 1;
 
       rec.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript || '';
+        const transcript =
+          event.results?.[0]?.[0]?.transcript || '';
+
         if (transcript.trim()) {
-          setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+          setInput((prev) =>
+            prev ? `${prev} ${transcript}` : transcript
+          );
         }
       };
+
       rec.onerror = (event) => {
         setVoiceError(`Voice capture error: ${event.error}`);
         setListening(false);
       };
+
       rec.onend = () => {
         setListening(false);
       };
@@ -219,13 +277,19 @@ export const AskVaishnaviAI: React.FC = () => {
             initial={{ opacity: 0, scale: 0.94, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 16 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+            transition={{
+              type: 'spring',
+              stiffness: 300,
+              damping: 26,
+            }}
             className="w-[calc(100vw-2rem)] sm:w-[400px] max-h-[82vh] rounded-2xl border border-black/12 dark:border-white/14 bg-[#F8F7F4] dark:bg-[#111117] text-[#141418] dark:text-[#F4F3F0] shadow-2xl flex flex-col overflow-hidden origin-bottom-right"
           >
-            {/* Header */}
             <div className="px-4 py-3 border-b border-black/8 dark:border-white/10 bg-white dark:bg-[#16161F] flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-display font-semibold text-sm">Ask My AI</h2>
+                <h2 className="font-display font-semibold text-sm">
+                  Ask My AI
+                </h2>
+
                 <p className="text-[11px] text-[#6B6B7A] dark:text-[#9190A3]">
                   Ask about my work
                 </p>
@@ -234,6 +298,7 @@ export const AskVaishnaviAI: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <div className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-black/10 dark:border-white/12 bg-[#F8F7F4] dark:bg-[#1A1A23]">
                   <Globe className="w-3 h-3 text-[#6D54D6] dark:text-[#B8A9FF]" />
+
                   <select
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
@@ -241,7 +306,11 @@ export const AskVaishnaviAI: React.FC = () => {
                     className="bg-transparent text-[11px] font-medium focus:outline-none"
                   >
                     {LANGUAGES.map((lang) => (
-                      <option key={lang} value={lang} className="bg-white dark:bg-[#16161F]">
+                      <option
+                        key={lang}
+                        value={lang}
+                        className="bg-white dark:bg-[#16161F]"
+                      >
                         {lang}
                       </option>
                     ))}
@@ -250,7 +319,9 @@ export const AskVaishnaviAI: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setMessages((prev) => prev.slice(0, 1))}
+                  onClick={() =>
+                    setMessages((prev) => prev.slice(0, 1))
+                  }
                   title="Clear conversation"
                   aria-label="Clear conversation history"
                   className="p-1.5 rounded-lg text-[#52525E] dark:text-[#A4A3B3] hover:bg-black/5 dark:hover:bg-white/6"
@@ -269,7 +340,6 @@ export const AskVaishnaviAI: React.FC = () => {
               </div>
             </div>
 
-            {/* Mode Switcher: Chat vs Role / Idea Match */}
             <div className="px-4 py-2 border-b border-black/6 dark:border-white/8 bg-[#F8F7F4] dark:bg-[#13131A] flex items-center gap-1.5">
               <button
                 type="button"
@@ -282,6 +352,7 @@ export const AskVaishnaviAI: React.FC = () => {
               >
                 Q&amp;A Chat
               </button>
+
               <button
                 type="button"
                 onClick={() => setMode('match')}
@@ -295,16 +366,25 @@ export const AskVaishnaviAI: React.FC = () => {
               </button>
             </div>
 
-            {/* Messages with animated entry */}
-            <div ref={scrollRef} className="p-4 space-y-3 overflow-y-auto flex-1 min-h-[240px] max-h-[380px]">
+            <div
+              ref={scrollRef}
+              className="p-4 space-y-3 overflow-y-auto flex-1 min-h-[240px] max-h-[380px]"
+            >
               <AnimatePresence initial={false}>
                 {messages.map((msg) => (
                   <motion.div
                     key={msg.id}
                     initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    transition={{
+                      duration: 0.22,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className={`flex ${
+                      msg.role === 'user'
+                        ? 'justify-end'
+                        : 'justify-start'
+                    }`}
                   >
                     <div
                       className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap ${
@@ -335,7 +415,6 @@ export const AskVaishnaviAI: React.FC = () => {
               )}
             </div>
 
-            {/* Suggested Questions */}
             <div className="px-3 py-2 border-t border-black/6 dark:border-white/8 flex gap-1.5 overflow-x-auto">
               {SUGGESTED_QUESTIONS.map((q) => (
                 <button
@@ -356,7 +435,6 @@ export const AskVaishnaviAI: React.FC = () => {
               </div>
             )}
 
-            {/* Input Bar */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -367,14 +445,20 @@ export const AskVaishnaviAI: React.FC = () => {
               <button
                 type="button"
                 onClick={toggleVoiceInput}
-                aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+                aria-label={
+                  listening ? 'Stop voice input' : 'Start voice input'
+                }
                 className={`p-2 rounded-xl border transition-colors shrink-0 ${
                   listening
                     ? 'border-red-500 bg-red-500/10 text-red-500'
                     : 'border-black/10 dark:border-white/12 text-[#52525E] dark:text-[#A4A3B3] hover:text-[#141418] dark:hover:text-[#F4F3F0]'
                 }`}
               >
-                {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                {listening ? (
+                  <MicOff className="w-4 h-4" />
+                ) : (
+                  <Mic className="w-4 h-4" />
+                )}
               </button>
 
               <input
