@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, CheckCircle2, Copy, Github, Linkedin, Loader2, Mail, MapPin, Send } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Github,
+  Linkedin,
+  Loader2,
+  Mail,
+  MapPin,
+  Send,
+} from 'lucide-react';
 import { portfolioConfig } from '../config/portfolioConfig';
 import { MagneticWrapper } from './MotionPrimitives';
 
@@ -15,18 +25,21 @@ export const ContactSection: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
+  const { links, personal } = portfolioConfig;
+
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(portfolioConfig.links.email);
+      await navigator.clipboard.writeText(links.email);
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
-      // Fallback ignored if clipboard permissions are restricted
+      setCopiedEmail(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     setError(null);
     setSuccessMsg(null);
 
@@ -34,53 +47,84 @@ export const ContactSection: React.FC = () => {
       setError('Please enter your name (at least 2 characters).');
       return;
     }
+
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Please enter a valid email address.');
       return;
     }
+
     if (subject.trim().length < 2) {
       setError('Please provide a subject (at least 2 characters).');
       return;
     }
+
     if (message.trim().length < 10) {
       setError('Please write a brief message (at least 10 characters).');
       return;
     }
 
     setLoading(true);
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          subject: subject.trim(),
-          message: message.trim(),
-        }),
-      });
-      const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
 
-      if (!res.ok || !data.ok) {
-        setError(data.error || 'Unable to submit message. Please check your inputs.');
-      } else {
-        setSuccessMsg(data.message || 'Message submitted successfully.');
-        setName('');
-        setEmail('');
-        setSubject('');
-        setMessage('');
+    try {
+      const response = await fetch(
+        `https://formsubmit.co/ajax/${encodeURIComponent(links.email)}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: name.trim(),
+            email: email.trim(),
+            subject: subject.trim(),
+            message: message.trim(),
+            _subject: `Portfolio enquiry: ${subject.trim()}`,
+            _replyto: email.trim(),
+            _template: 'table',
+            _honey: '',
+          }),
+        }
+      );
+
+      let responseData: { message?: string } = {};
+
+      try {
+        responseData = await response.json();
+      } catch {
+        responseData = {};
       }
-    } catch {
-      setError('Network error while sending message. Please try again.');
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message || 'Unable to send your message right now.'
+        );
+      }
+
+      setSuccessMsg(
+        'Message sent successfully! Vaishnavi will get back to you soon.'
+      );
+
+      setName('');
+      setEmail('');
+      setSubject('');
+      setMessage('');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to send your message. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const { links, personal } = portfolioConfig;
-
   return (
-    <section id="contact" className="py-16 sm:py-24 border-t border-black/8 dark:border-white/10">
+    <section
+      id="contact"
+      className="py-16 sm:py-24 border-t border-black/8 dark:border-white/10"
+    >
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -92,16 +136,18 @@ export const ContactSection: React.FC = () => {
           <p className="text-xs font-medium tracking-wide text-[#6D54D6] dark:text-[#B8A9FF] mb-2">
             06. Let&apos;s Connect
           </p>
+
           <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-[#141418] dark:text-[#F4F3F0] text-balance">
             Let&apos;s build something amazing together.
           </h2>
+
           <p className="mt-3 text-base text-[#52525E] dark:text-[#A4A3B3] leading-relaxed">
-            Have an idea, a project, or just want to connect? I&apos;d love to hear from you.
+            Have an idea, a project, or just want to connect? I&apos;d love to
+            hear from you.
           </p>
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Contact Details & Social Icons */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -114,14 +160,18 @@ export const ContactSection: React.FC = () => {
                 <div className="text-xs text-[#6B6B7A] dark:text-[#9190A3] mb-1">
                   Current Status
                 </div>
+
                 <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#141418] dark:text-[#F4F3F0]">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                   <span>{personal.availability}</span>
                 </div>
               </div>
 
               <div>
-                <div className="text-xs text-[#6B6B7A] dark:text-[#9190A3] mb-1">Location</div>
+                <div className="text-xs text-[#6B6B7A] dark:text-[#9190A3] mb-1">
+                  Location
+                </div>
+
                 <div className="inline-flex items-center gap-2 text-sm text-[#141418] dark:text-[#F4F3F0]">
                   <MapPin className="w-4 h-4 text-[#6D54D6] dark:text-[#B8A9FF]" />
                   <span>{personal.location}</span>
@@ -129,7 +179,10 @@ export const ContactSection: React.FC = () => {
               </div>
 
               <div>
-                <div className="text-xs text-[#6B6B7A] dark:text-[#9190A3] mb-1">Direct Email</div>
+                <div className="text-xs text-[#6B6B7A] dark:text-[#9190A3] mb-1">
+                  Direct Email
+                </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                   <a
                     href={`mailto:${links.email}`}
@@ -138,6 +191,7 @@ export const ContactSection: React.FC = () => {
                     <Mail className="w-4 h-4 shrink-0 text-[#6D54D6] dark:text-[#B8A9FF]" />
                     <span>{links.email}</span>
                   </a>
+
                   <button
                     type="button"
                     onClick={handleCopyEmail}
@@ -147,7 +201,9 @@ export const ContactSection: React.FC = () => {
                     {copiedEmail ? (
                       <>
                         <Check className="w-3 h-3 text-emerald-500" />
-                        <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
+                        <span className="text-emerald-600 dark:text-emerald-400">
+                          Copied
+                        </span>
                       </>
                     ) : (
                       <>
@@ -164,65 +220,36 @@ export const ContactSection: React.FC = () => {
               <div className="text-xs font-medium text-[#6B6B7A] dark:text-[#9190A3]">
                 Connect Online
               </div>
-              <div className="flex items-center gap-2.5">
-                {links.githubUrl ? (
-                  <MagneticWrapper strength={0.25}>
-                    <a
-                      href={links.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="GitHub Profile"
-                      className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-black/10 dark:border-white/12 text-[#141418] dark:text-[#F4F3F0] hover:border-[#6D54D6] dark:hover:border-[#B8A9FF] hover:-translate-y-0.5 transition-all"
-                    >
-                      <Github className="w-4 h-4" />
-                    </a>
-                  </MagneticWrapper>
-                ) : (
-                  <MagneticWrapper strength={0.25}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        document.getElementById('github')?.scrollIntoView({ behavior: 'smooth' })
-                      }
-                      aria-label="View GitHub Repositories"
-                      title="GitHub"
-                      className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-black/10 dark:border-white/12 text-[#141418] dark:text-[#F4F3F0] hover:border-[#6D54D6] dark:hover:border-[#B8A9FF] hover:-translate-y-0.5 transition-all"
-                    >
-                      <Github className="w-4 h-4" />
-                    </button>
-                  </MagneticWrapper>
-                )}
 
-                {links.linkedinUrl ? (
-                  <MagneticWrapper strength={0.25}>
-                    <a
-                      href={links.linkedinUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="LinkedIn Profile"
-                      className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-black/10 dark:border-white/12 text-[#141418] dark:text-[#F4F3F0] hover:border-[#6D54D6] dark:hover:border-[#B8A9FF] hover:-translate-y-0.5 transition-all"
-                    >
-                      <Linkedin className="w-4 h-4" />
-                    </a>
-                  </MagneticWrapper>
-                ) : (
-                  <MagneticWrapper strength={0.25}>
-                    <a
-                      href={`mailto:${links.email}?subject=Connecting%20via%20Portfolio`}
-                      aria-label="Connect via Email for LinkedIn"
-                      title="LinkedIn"
-                      className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-black/10 dark:border-white/12 text-[#141418] dark:text-[#F4F3F0] hover:border-[#6D54D6] dark:hover:border-[#B8A9FF] hover:-translate-y-0.5 transition-all"
-                    >
-                      <Linkedin className="w-4 h-4" />
-                    </a>
-                  </MagneticWrapper>
-                )}
+              <div className="flex items-center gap-2.5">
+                <MagneticWrapper strength={0.25}>
+                  <a
+                    href={links.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub Profile"
+                    className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-black/10 dark:border-white/12 text-[#141418] dark:text-[#F4F3F0] hover:border-[#6D54D6] dark:hover:border-[#B8A9FF] hover:-translate-y-0.5 transition-all"
+                  >
+                    <Github className="w-4 h-4" />
+                  </a>
+                </MagneticWrapper>
+
+                <MagneticWrapper strength={0.25}>
+                  <a
+                    href={links.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LinkedIn Profile"
+                    className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-black/10 dark:border-white/12 text-[#141418] dark:text-[#F4F3F0] hover:border-[#6D54D6] dark:hover:border-[#B8A9FF] hover:-translate-y-0.5 transition-all"
+                  >
+                    <Linkedin className="w-4 h-4" />
+                  </a>
+                </MagneticWrapper>
 
                 <MagneticWrapper strength={0.25}>
                   <a
                     href={`mailto:${links.email}`}
                     aria-label="Send Direct Email"
-                    title="Email"
                     className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-black/10 dark:border-white/12 text-[#141418] dark:text-[#F4F3F0] hover:border-[#6D54D6] dark:hover:border-[#B8A9FF] hover:-translate-y-0.5 transition-all"
                   >
                     <Mail className="w-4 h-4" />
@@ -232,12 +259,15 @@ export const ContactSection: React.FC = () => {
             </div>
           </motion.div>
 
-          {/* Clean Contact Form: Name, Email, Subject, Message */}
           <motion.form
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-40px' }}
-            transition={{ duration: 0.4, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+            transition={{
+              duration: 0.4,
+              delay: 0.06,
+              ease: [0.16, 1, 0.3, 1],
+            }}
             onSubmit={handleSubmit}
             noValidate
             className="lg:col-span-7 p-6 sm:p-8 rounded-2xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#13131A] space-y-4"
@@ -247,6 +277,7 @@ export const ContactSection: React.FC = () => {
                 <span className="text-xs font-medium text-[#52525E] dark:text-[#A4A3B3]">
                   Name *
                 </span>
+
                 <input
                   type="text"
                   required
@@ -261,6 +292,7 @@ export const ContactSection: React.FC = () => {
                 <span className="text-xs font-medium text-[#52525E] dark:text-[#A4A3B3]">
                   Email *
                 </span>
+
                 <input
                   type="email"
                   required
@@ -276,6 +308,7 @@ export const ContactSection: React.FC = () => {
               <span className="text-xs font-medium text-[#52525E] dark:text-[#A4A3B3]">
                 Subject *
               </span>
+
               <input
                 type="text"
                 required
@@ -290,6 +323,7 @@ export const ContactSection: React.FC = () => {
               <span className="text-xs font-medium text-[#52525E] dark:text-[#A4A3B3]">
                 Message *
               </span>
+
               <textarea
                 rows={4}
                 required
